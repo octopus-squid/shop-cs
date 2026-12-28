@@ -2,10 +2,11 @@ package com.microsoft.shop.cs.domain.enums;
 
 /**
  * 用户意图类型
- * 对应架构设计中数据流的三条分支：
+ * 对应架构设计中数据流分支：
  * - ORDER / LOGISTICS / AFTER_SALE_STATUS：数据库可查类
  * - FAQ / AFTER_SALE_POLICY：FAQ 文档检索类
- * - FALLBACK：兜底类
+ * - HUMAN_AGENT：转人工
+ * - FALLBACK：未识别兜底
  */
 public enum IntentType {
 
@@ -21,6 +22,8 @@ public enum IntentType {
     PRODUCT_QUERY("商品咨询"),
     /** 通用 FAQ */
     FAQ("常见问题"),
+    /** 转人工（独立意图） */
+    HUMAN_AGENT("转人工"),
     /** 未识别，走兜底 */
     FALLBACK("兜底");
 

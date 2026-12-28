@@ -33,6 +33,8 @@ public class Order {
 
     private String address;
 
+    private LocalDateTime updateTime;
+
     public Long getId() {
         return id;
     }
@@ -103,5 +105,13 @@ public class Order {
 
     public void setAddress(String address) {
         this.address = address;
+    }
+
+    public LocalDateTime getUpdateTime() {
+        return updateTime;
+    }
+
+    public void setUpdateTime(LocalDateTime updateTime) {
+        this.updateTime = updateTime;
     }
 }

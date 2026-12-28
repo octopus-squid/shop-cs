@@ -21,5 +21,5 @@ out/
 Thumbs.db
 
 # 说明：
-# - src/、pom.xml、docs/、init-database.sql 必须入库，不要加到忽略列表
-# - application.yml 含数据库密码，教学项目可入库；若要规范，改用环境变量后忽略它
+# - src/、pom.xml、docs/、db/、postman/、init-database.sql、README.md 必须入库
+# - 数据库密码不入库，通过环境变量 DB_PASSWORD 注入

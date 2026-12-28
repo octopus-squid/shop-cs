@@ -4,9 +4,10 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
- * 商品实体（示例，对应后续商品模块）
+ * 商品实体（对应 product 表，仅内部 Service/Mapper 使用，Controller 返回 ProductVO）
  */
 @TableName("product")
 public class Product {
@@ -16,9 +17,21 @@ public class Product {
 
     private String name;
 
+    /** 分类 ID，0 表示未分类，逻辑关联 category.id */
+    private Long categoryId;
+
     private BigDecimal price;
 
     private Integer stock;
+
+    private String description;
+
+    /** 1 上架 / 0 下架 */
+    private Integer status;
+
+    private LocalDateTime createTime;
+
+    private LocalDateTime updateTime;
 
     public Long getId() {
         return id;
@@ -36,6 +49,14 @@ public class Product {
         this.name = name;
     }
 
+    public Long getCategoryId() {
+        return categoryId;
+    }
+
+    public void setCategoryId(Long categoryId) {
+        this.categoryId = categoryId;
+    }
+
     public BigDecimal getPrice() {
         return price;
     }
@@ -50,5 +71,37 @@ public class Product {
 
     public void setStock(Integer stock) {
         this.stock = stock;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public Integer getStatus() {
+        return status;
+    }
+
+    public void setStatus(Integer status) {
+        this.status = status;
+    }
+
+    public LocalDateTime getCreateTime() {
+        return createTime;
+    }
+
+    public void setCreateTime(LocalDateTime createTime) {
+        this.createTime = createTime;
+    }
+
+    public LocalDateTime getUpdateTime() {
+        return updateTime;
+    }
+
+    public void setUpdateTime(LocalDateTime updateTime) {
+        this.updateTime = updateTime;
     }
 }

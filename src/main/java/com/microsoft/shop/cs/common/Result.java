@@ -1,5 +1,6 @@
 package com.microsoft.shop.cs.common;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.io.Serializable;
 
 /**
@@ -9,8 +10,13 @@ public class Result<T> implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    @Schema(description = "业务码：0 成功，其他见错误码表", example = "0")
     private int code;
+
+    @Schema(description = "提示信息", example = "success")
     private String message;
+
+    @Schema(description = "业务数据，失败时为 null")
     private T data;
 
     public Result() {

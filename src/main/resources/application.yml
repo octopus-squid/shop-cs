@@ -4,19 +4,12 @@ server:
 spring:
   application:
     name: shop-cs
-  datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3307/shop_cs?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: csuser
-    password: cs123456
-  data:
-    redis:
-      host: localhost
-      port: 6379
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
 
 mybatis-plus:
   configuration:
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
   mapper-locations: classpath*:/mapper/**/*.xml
   type-aliases-package: com.microsoft.shop.cs.domain.entity
 
@@ -28,4 +21,47 @@ springdoc:
 
 logging:
   level:
-    com.microsoft.shop.cs: debug
+    root: info
+    com.microsoft.shop.cs: info
+
+# 意图关键词规则（外置，长词权重更高；同分按配置顺序优先）
+intent:
+  min-score: 2
+  rules:
+    HUMAN_AGENT:
+      - 转人工
+      - 人工客服
+      - 找人工
+      - 真人
+    LOGISTICS_QUERY:
+      - 物流
+      - 快递
+      - 运单
+      - 派送
+      - 到哪了
+    AFTER_SALE_STATUS:
+      - 售后进度
+      - 售后单
+      - 退款进度
+    ORDER_QUERY:
+      - 订单
+      - 下单
+      - 买了
+    AFTER_SALE_POLICY:
+      - 退货
+      - 退款
+      - 换货
+      - 七天
+      - 无理由
+      - 售后
+      - 退
+    PRODUCT_QUERY:
+      - 商品
+      - 库存
+      - 有货
+      - 价格
+    FAQ:
+      - 发票
+      - 配送
+      - 保修
+      - 发货

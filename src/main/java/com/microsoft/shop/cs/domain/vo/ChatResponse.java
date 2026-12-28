@@ -17,8 +17,11 @@ public class ChatResponse {
     /** 识别出的意图 */
     private IntentType intent;
 
-    /** 回答来源：FAQ / DATABASE / FALLBACK */
+    /** 回答来源：FAQ / DATABASE / FALLBACK / HUMAN_AGENT */
     private String source;
+
+    /** 意图置信度（最高意图得分 / 全部命中得分，0~1） */
+    private Double confidence;
 
     /** 命中的 FAQ（FAQ 类问答时返回） */
     private List<FaqVO> relatedFaqs;
@@ -70,6 +73,14 @@ public class ChatResponse {
 
     public void setSource(String source) {
         this.source = source;
+    }
+
+    public Double getConfidence() {
+        return confidence;
+    }
+
+    public void setConfidence(Double confidence) {
+        this.confidence = confidence;
     }
 
     public List<FaqVO> getRelatedFaqs() {

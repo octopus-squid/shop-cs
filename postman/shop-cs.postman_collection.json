@@ -1,0 +1,741 @@
+{
+  "info": {
+    "_postman_id": "5d1f0a26-1c1d-4a54-9f2e-shopcs000002",
+    "name": "shop-cs 智能客服原型 API（第 2 周）",
+    "description": "覆盖商品/分类/用户/订单 RESTful 查询（复杂条件、分页、白名单排序）、售后、FAQ、智能问答与错误码校验。\n使用前请先在 Postman 右上角导入并选择环境「shop-cs 本地环境」，启动服务端口 8081 并配置 DB_PASSWORD（DB_USERNAME/DB_URL 可选覆盖）。\n约定：HTTP 200 + code=0 成功；参数校验失败 HTTP 400 + code=400；业务异常（如资源不存在）HTTP 200 + code=404/400。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. 商品",
+      "item": [
+        {
+          "name": "商品分页列表（默认排序）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 且业务码 code=0\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().code).to.eql(0);",
+                  "});",
+                  "pm.test(\"统一分页字段齐全\", () => {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data).to.have.property('records');",
+                  "    pm.expect(data).to.have.property('total');",
+                  "    pm.expect(data).to.have.property('pageNum');",
+                  "    pm.expect(data).to.have.property('pageSize');",
+                  "    pm.expect(data).to.have.property('totalPages');",
+                  "    pm.expect(data.records).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products?pageNum=1&pageSize=10&sortBy=createTime&sortOrder=desc"
+          }
+        },
+        {
+          "name": "商品复杂条件查询（分类+价格区间+库存+排序）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"业务码为 0\", () => { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"records 元素包含分类名\", () => {",
+                  "    const records = pm.response.json().data.records;",
+                  "    records.forEach(item => pm.expect(item).to.have.property('categoryName'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products?pageNum=1&pageSize=10&keyword=鼠标&categoryId=5&minPrice=50&maxPrice=500&status=1&onlyInStock=true&sortBy=price&sortOrder=asc"
+          }
+        },
+        {
+          "name": "商品详情（按 ID）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"业务码为 0 且含分类名与描述\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.code).to.eql(0);",
+                  "    pm.expect(body.data).to.have.property('categoryName');",
+                  "    pm.expect(body.data).to.have.property('description');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/1"
+          }
+        },
+        {
+          "name": "商品详情-不存在（业务码 404）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 且业务码 404\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.code).to.eql(404);",
+                  "    pm.expect(body.data).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/999"
+          }
+        },
+        {
+          "name": "按名称模糊查询商品（旧接口兼容）",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/name/鼠标"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. 分类",
+      "item": [
+        {
+          "name": "分类树",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"返回分类树且含 children\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.code).to.eql(0);",
+                  "    pm.expect(body.data).to.be.an('array');",
+                  "    pm.expect(body.data[0]).to.have.property('children');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/categories"
+          }
+        },
+        {
+          "name": "分类详情",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/categories/4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. 用户",
+      "item": [
+        {
+          "name": "用户分页列表（关键字+状态+排序）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"业务码为 0\", () => { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"手机号/邮箱已脱敏\", () => {",
+                  "    const records = pm.response.json().data.records;",
+                  "    records.forEach(item => {",
+                  "        pm.expect(item).to.not.have.property('phone');",
+                  "        pm.expect(item).to.have.property('phoneMasked');",
+                  "        pm.expect(item.phoneMasked).to.include('*');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users?pageNum=1&pageSize=10&keyword=张&status=1&sortBy=username&sortOrder=asc"
+          }
+        },
+        {
+          "name": "用户详情（脱敏）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"业务码为 0 且敏感字段为掩码\", () => {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.phoneMasked).to.include('*');",
+                  "    pm.expect(data.emailMasked).to.include('*');",
+                  "    pm.expect(data).to.not.have.property('phone');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/1001"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. 订单",
+      "item": [
+        {
+          "name": "订单分页列表（默认）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"业务码为 0 且返回分页结构\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.code).to.eql(0);",
+                  "    pm.expect(body.data).to.have.property('totalPages');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/orders?pageNum=1&pageSize=10&sortBy=createTime&sortOrder=desc"
+          }
+        },
+        {
+          "name": "订单复杂条件查询（用户+状态+金额+时间范围+排序）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"业务码为 0\", () => { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"收货信息为掩码字段\", () => {",
+                  "    const records = pm.response.json().data.records;",
+                  "    records.forEach(item => {",
+                  "        pm.expect(item).to.have.property('receiverPhoneMasked');",
+                  "        pm.expect(item).to.not.have.property('receiverPhone');",
+                  "        pm.expect(item).to.have.property('addressMasked');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/orders?pageNum=1&pageSize=10&userId=1001&status=已发货&minAmount=100&maxAmount=10000&startTime=2026-12-01T00:00:00&endTime=2026-12-31T23:59:59&sortBy=totalAmount&sortOrder=asc"
+          }
+        },
+        {
+          "name": "订单详情（脱敏+明细+物流）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"业务码为 0 且含明细/物流\", () => {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.order.receiverNameMasked).to.eql('张*');",
+                  "    pm.expect(data.items).to.be.an('array');",
+                  "    pm.expect(data).to.have.property('logisticsStatus');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/orders/{{sampleOrderNo}}"
+          }
+        },
+        {
+          "name": "按用户ID查订单（旧接口兼容）",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/orders/user/1001"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. 售后",
+      "item": [
+        {
+          "name": "申请售后（按订单明细计算退款额）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"成功返回售后单或已存在处理中售后单被拦截（400）\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect([0, 400]).to.include(body.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"orderNo\":\"SO20261216002\",\"type\":\"仅退款\",\"reason\":\"商品颜色与描述不符\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/aftersales"
+          }
+        },
+        {
+          "name": "按售后单号查进度",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/aftersales/AS202612150001"
+          }
+        },
+        {
+          "name": "按订单号查售后单列表",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/aftersales/order/{{sampleOrderNo}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. FAQ",
+      "item": [
+        {
+          "name": "按关键词检索 FAQ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"业务码为 0 且按 score 降序\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.code).to.eql(0);",
+                  "    const scores = body.data.map(f => f.score);",
+                  "    const sorted = [...scores].sort((a, b) => b - a);",
+                  "    pm.expect(scores).to.eql(sorted);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/faqs/search?keyword=退款"
+          }
+        },
+        {
+          "name": "全部 FAQ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/faqs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. 智能问答",
+      "item": [
+        {
+          "name": "订单查询分支（DATABASE）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"命中订单意图并查库\", () => {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.intent).to.eql('ORDER_QUERY');",
+                  "    pm.expect(data.source).to.eql('DATABASE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"我的订单 SO20261215001 什么状态\",\"sessionId\":\"s-001\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/chat/ask"
+          }
+        },
+        {
+          "name": "物流查询分支（DATABASE）",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"SO20261215001 物流到哪了\",\"sessionId\":\"s-002\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/chat/ask"
+          }
+        },
+        {
+          "name": "售后政策分支（FAQ）",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"七天无理由怎么退货\",\"sessionId\":\"s-003\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/chat/ask"
+          }
+        },
+        {
+          "name": "转人工（独立意图 HUMAN_AGENT）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"识别为转人工意图\", () => {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.intent).to.eql('HUMAN_AGENT');",
+                  "    pm.expect(data.source).to.eql('HUMAN_AGENT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"我要转人工\",\"sessionId\":\"s-004\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/chat/ask"
+          }
+        },
+        {
+          "name": "兜底（FALLBACK）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"走兜底分支\", () => {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.intent).to.eql('FALLBACK');",
+                  "    pm.expect(data.source).to.eql('FALLBACK');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"今天天气怎么样\",\"sessionId\":\"s-005\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/chat/ask"
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. 参数校验与错误码",
+      "item": [
+        {
+          "name": "页码小于 1（HTTP 400 / code 400）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"参数校验返回 400 错误码\", () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().code).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products?pageNum=0"
+          }
+        },
+        {
+          "name": "分页大小超过 100（HTTP 400 / code 400）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"超过每页上限返回 400\", () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().code).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products?pageSize=101"
+          }
+        },
+        {
+          "name": "排序字段不在白名单（业务码 400）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"非法排序字段返回业务码 400\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.code).to.eql(400);",
+                  "    pm.expect(body.message).to.include('不支持的排序字段');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products?sortBy=price;drop%20table%20product"
+          }
+        },
+        {
+          "name": "排序方向非法（HTTP 400 / code 400）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"sortOrder 非法返回 400\", () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().code).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/orders?sortOrder=up"
+          }
+        },
+        {
+          "name": "订单状态非法（业务码 400）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"非法订单状态返回业务码 400\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.code).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/orders?status=随便写"
+          }
+        },
+        {
+          "name": "问答问题为空（HTTP 400 / code 400）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"question 为空返回 400\", () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().code).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/chat/ask"
+          }
+        },
+        {
+          "name": "不存在的路径（HTTP 404 / code 404）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"未知路径返回 404\", () => {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().code).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/not-exist"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8081",
+      "type": "string"
+    }
+  ]
+}
